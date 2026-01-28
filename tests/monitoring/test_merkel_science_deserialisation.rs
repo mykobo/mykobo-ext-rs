@@ -158,5 +158,8 @@ fn test_solana_deserialisation() {
     let ok_response: AddressScreeningResponse = serde_json::from_str(payload).unwrap();
     assert_eq!(ok_response.risk_level, 0);
     assert_eq!(ok_response.risk_level_verbose, "No Risk Detected");
-    assert_eq!(ok_response.identifier, "B2JAtKctzWLt4cegWpqBjRqABZDxSSBCNCXPP7Kyk24J".to_string())
+    assert_eq!(
+        ok_response.identifier,
+        "B2JAtKctzWLt4cegWpqBjRqABZDxSSBCNCXPP7Kyk24J".to_string()
+    )
 }

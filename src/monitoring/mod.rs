@@ -8,6 +8,7 @@ use reqwest::Client;
 use std::env;
 use tracing::debug;
 
+#[derive(Debug)]
 pub struct MonitoringResult {
     pub score: u8,
     pub message: String,

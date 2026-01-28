@@ -1,1 +1,2 @@
 mod test_merkel_science_deserialisation;
+mod test_monitoring_client;

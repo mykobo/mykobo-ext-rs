@@ -1,7 +1,7 @@
 pub mod models;
 
 use crate::Error;
-use models::FreeIpApiResponse;
+use models::{FreeIpApiResponse, GeolocationResponse, IpApiResponse};
 use reqwest::{Method, StatusCode};
 use tracing::info;
 
@@ -11,40 +11,26 @@ pub struct GeoLocatorConfig {
     pub path: String,
 }
 
-pub struct GeoLocatorClient {
-    geolocator_api_config: GeoLocatorConfig,
-}
-
 pub trait Geolocator {
     fn geolocate(
         &self,
         ip: &str,
-    ) -> impl std::future::Future<Output = Result<FreeIpApiResponse, Error>>;
+    ) -> impl Future<Output = Result<GeolocationResponse, Error>>;
 }
 
-impl Geolocator for GeoLocatorClient {
-    fn geolocate(
-        &self,
-        ip: &str,
-    ) -> impl std::future::Future<Output = Result<FreeIpApiResponse, Error>> {
-        self.geolocate(ip)
-    }
+/// Client for freeipapi.com
+pub struct FreeIpApiClient {
+    config: GeoLocatorConfig,
 }
 
-impl GeoLocatorClient {
-    pub fn new(geolocator_api_config: GeoLocatorConfig) -> Self {
-        GeoLocatorClient {
-            geolocator_api_config,
-        }
+impl FreeIpApiClient {
+    pub fn new(config: GeoLocatorConfig) -> Self {
+        FreeIpApiClient { config }
     }
 
-    pub async fn geolocate(&self, ip: &str) -> Result<FreeIpApiResponse, Error> {
-        Self::find(ip, self.geolocator_api_config.clone()).await
-    }
-
-    pub async fn find(ip: &str, config: GeoLocatorConfig) -> Result<FreeIpApiResponse, Error> {
-        let url = format!("{}{}{ip}", config.host, config.path);
-        info!("Geolocating IP with {url}");
+    pub async fn geolocate(&self, ip: &str) -> Result<GeolocationResponse, Error> {
+        let url = format!("{}{}{ip}", self.config.host, self.config.path);
+        info!("Geolocating IP with freeipapi: {url}");
         let client = reqwest::Client::new();
         match client
             .request(Method::GET, url)
@@ -53,11 +39,11 @@ impl GeoLocatorClient {
             .await
         {
             Ok(response) if response.status() == StatusCode::OK => {
-                response.json().await.map_err(Error::from)
+                let resp: FreeIpApiResponse = response.json().await?;
+                Ok(resp.into())
             }
             Ok(response) => {
                 let text = response.text().await?;
-                println!("GEOLOCATOR RESPONSE: {text}");
                 let error: Error = serde_json::from_str(&text)?;
                 Err(error)
             }
@@ -65,3 +51,58 @@ impl GeoLocatorClient {
         }
     }
 }
+
+impl Geolocator for FreeIpApiClient {
+    fn geolocate(
+        &self,
+        ip: &str,
+    ) -> impl std::future::Future<Output = Result<GeolocationResponse, Error>> {
+        self.geolocate(ip)
+    }
+}
+
+/// Client for ip-api.com
+pub struct IpApiClient {
+    config: GeoLocatorConfig,
+}
+
+impl IpApiClient {
+    pub fn new(config: GeoLocatorConfig) -> Self {
+        IpApiClient { config }
+    }
+
+    pub async fn geolocate(&self, ip: &str) -> Result<GeolocationResponse, Error> {
+        let url = format!("{}{}{ip}", self.config.host, self.config.path);
+        info!("Geolocating IP with ip-api: {url}");
+        let client = reqwest::Client::new();
+        match client
+            .request(Method::GET, url)
+            .header("Accept", "Application/Json")
+            .send()
+            .await
+        {
+            Ok(response) if response.status() == StatusCode::OK => {
+                let resp: IpApiResponse = response.json().await?;
+                Ok(resp.into())
+            }
+            Ok(response) => {
+                let text = response.text().await?;
+                let error: Error = serde_json::from_str(&text)?;
+                Err(error)
+            }
+            Err(e) => Err(Error::from(e)),
+        }
+    }
+}
+
+impl Geolocator for IpApiClient {
+    fn geolocate(
+        &self,
+        ip: &str,
+    ) -> impl std::future::Future<Output = Result<GeolocationResponse, Error>> {
+        self.geolocate(ip)
+    }
+}
+
+/// Backwards-compatible alias for FreeIpApiClient
+pub type GeoLocatorClient = FreeIpApiClient;

@@ -1,5 +1,5 @@
 use mykobo_ext_rs::Error;
-use mykobo_ext_rs::geolocation::models::FreeIpApiResponse;
+use mykobo_ext_rs::geolocation::models::{FreeIpApiResponse, GeolocationResponse, IpApiResponse};
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -134,4 +134,96 @@ fn test_error_deserialisation_ie() {
 
     let deserialized = serde_json::from_str::<FreeIpApiResponse>(json_data);
     assert!(deserialized.is_ok());
+}
+
+#[test]
+fn test_ip_api_response_deserialisation() {
+    let json_data = r#"
+    {
+        "query": "162.120.215.66",
+        "status": "success",
+        "country": "Italy",
+        "countryCode": "IT",
+        "region": "72",
+        "regionName": "Campania",
+        "city": "Acerra",
+        "zip": "80011",
+        "lat": 40.9499,
+        "lon": 14.3706,
+        "timezone": "Europe/Rome",
+        "isp": "Google LLC",
+        "org": "Google One Services",
+        "as": "AS15169 Google LLC"
+    }"#;
+
+    let deserialized = serde_json::from_str::<IpApiResponse>(json_data);
+    assert!(deserialized.is_ok());
+    let response = deserialized.unwrap();
+    assert_eq!(response.query, Some("162.120.215.66".to_string()));
+    assert_eq!(response.country_code, Some("IT".to_string()));
+    assert_eq!(response.city, Some("Acerra".to_string()));
+    assert_eq!(response.lat, Some(40.9499));
+    assert_eq!(response.lon, Some(14.3706));
+    assert_eq!(response.isp, Some("Google LLC".to_string()));
+}
+
+#[test]
+fn test_ip_api_response_converts_to_geolocation_response() {
+    let ip_api_response = IpApiResponse {
+        query: Some("162.120.215.66".to_string()),
+        status: Some("success".to_string()),
+        country: Some("Italy".to_string()),
+        country_code: Some("IT".to_string()),
+        region: Some("72".to_string()),
+        region_name: Some("Campania".to_string()),
+        city: Some("Acerra".to_string()),
+        zip: Some("80011".to_string()),
+        lat: Some(40.9499),
+        lon: Some(14.3706),
+        timezone: Some("Europe/Rome".to_string()),
+        isp: Some("Google LLC".to_string()),
+        org: Some("Google One Services".to_string()),
+        as_info: Some("AS15169 Google LLC".to_string()),
+    };
+
+    let geo_response: GeolocationResponse = ip_api_response.into();
+    assert_eq!(geo_response.ip_address, Some("162.120.215.66".to_string()));
+    assert_eq!(geo_response.country_code, Some("IT".to_string()));
+    assert_eq!(geo_response.country_name, Some("Italy".to_string()));
+    assert_eq!(geo_response.city, Some("Acerra".to_string()));
+    assert_eq!(geo_response.latitude, Some(40.9499));
+    assert_eq!(geo_response.longitude, Some(14.3706));
+    assert_eq!(geo_response.timezone, Some("Europe/Rome".to_string()));
+    assert_eq!(geo_response.isp, Some("Google LLC".to_string()));
+}
+
+#[test]
+fn test_free_ip_api_response_converts_to_geolocation_response() {
+    let free_ip_response = FreeIpApiResponse {
+        ip_address: Some("102.176.41.169".to_string()),
+        country_code: Some("GH".to_string()),
+        country_name: Some("Ghana".to_string()),
+        city_name: Some("Accra".to_string()),
+        region_name: Some("Greater Accra".to_string()),
+        zip_code: Some("-".to_string()),
+        latitude: Some(5.59966),
+        longitude: Some(-0.176387),
+        time_zones: vec!["Africa/Accra".to_string()],
+        asn: Some("29614".to_string()),
+        asn_organization: Some("VODAFONE GHANA".to_string()),
+        ..Default::default()
+    };
+
+    let geo_response: GeolocationResponse = free_ip_response.into();
+    assert_eq!(geo_response.ip_address, Some("102.176.41.169".to_string()));
+    assert_eq!(geo_response.country_code, Some("GH".to_string()));
+    assert_eq!(geo_response.country_name, Some("Ghana".to_string()));
+    assert_eq!(geo_response.city, Some("Accra".to_string()));
+    assert_eq!(geo_response.latitude, Some(5.59966));
+    assert_eq!(geo_response.longitude, Some(-0.176387));
+    assert_eq!(geo_response.timezone, Some("Africa/Accra".to_string()));
+    assert_eq!(
+        geo_response.organization,
+        Some("VODAFONE GHANA".to_string())
+    );
 }
