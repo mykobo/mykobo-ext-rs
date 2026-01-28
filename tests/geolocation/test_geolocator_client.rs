@@ -72,7 +72,8 @@ async fn test_ip_api_returns_geolocation_response() {
         "timezone": "Europe/Rome",
         "isp": "Google LLC",
         "org": "Google One Services",
-        "as": "AS15169 Google LLC"
+        "as": "AS15169 Google LLC",
+        "proxy": false
     });
 
     let client = IpApiClient::new(GeoLocatorConfig {
@@ -81,7 +82,9 @@ async fn test_ip_api_returns_geolocation_response() {
     });
 
     mock_server.mock(|when, then| {
-        when.method(GET).path("/json/162.120.215.66");
+        when.method(GET)
+            .path("/json/162.120.215.66")
+            .query_param("fields", "status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,query");
         then.status(200)
             .header("content-type", "application/json")
             .json_body(json!(ip_api_data));
@@ -240,7 +243,9 @@ async fn test_ip_api_returns_error_on_non_200_response() {
     });
 
     mock_server.mock(|when, then| {
-        when.method(GET).path("/json/invalid-ip");
+        when.method(GET)
+            .path("/json/invalid-ip")
+            .query_param("fields", "status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,query");
         then.status(400)
             .header("content-type", "application/json")
             .json_body(error_response);
@@ -268,7 +273,8 @@ async fn test_ip_api_handles_negative_coordinates() {
         "timezone": "America/Argentina/Buenos_Aires",
         "isp": "Test ISP",
         "org": "Test Org",
-        "as": "AS12345 Test ISP"
+        "as": "AS12345 Test ISP",
+        "proxy": true
     });
 
     let client = IpApiClient::new(GeoLocatorConfig {
@@ -277,7 +283,9 @@ async fn test_ip_api_handles_negative_coordinates() {
     });
 
     mock_server.mock(|when, then| {
-        when.method(GET).path("/json/181.0.0.1");
+        when.method(GET)
+            .path("/json/181.0.0.1")
+            .query_param("fields", "status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,query");
         then.status(200)
             .header("content-type", "application/json")
             .json_body(response_data);
@@ -290,4 +298,5 @@ async fn test_ip_api_handles_negative_coordinates() {
     assert_eq!(locator_response.longitude, Some(-58.3816));
     assert_eq!(locator_response.country_code, Some("AR".to_string()));
     assert_eq!(locator_response.isp, Some("Test ISP".to_string()));
+    assert!(locator_response.is_proxy);
 }

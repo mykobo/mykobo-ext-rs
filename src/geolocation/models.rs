@@ -15,6 +15,7 @@ pub struct GeolocationResponse {
     pub isp: Option<String>,
     pub organization: Option<String>,
     pub asn: Option<String>,
+    pub is_proxy: bool,
 }
 
 /// Response from freeipapi.com
@@ -57,6 +58,7 @@ impl From<FreeIpApiResponse> for GeolocationResponse {
             isp: None,
             organization: resp.asn_organization.clone(),
             asn: resp.asn,
+            is_proxy: resp.is_proxy,
         }
     }
 }
@@ -67,6 +69,7 @@ impl From<FreeIpApiResponse> for GeolocationResponse {
 pub struct IpApiResponse {
     pub query: Option<String>,
     pub status: Option<String>,
+    pub message: Option<String>,
     pub country: Option<String>,
     #[serde(rename = "countryCode")]
     pub country_code: Option<String>,
@@ -82,6 +85,8 @@ pub struct IpApiResponse {
     pub org: Option<String>,
     #[serde(rename = "as")]
     pub as_info: Option<String>,
+    #[serde(default)]
+    pub proxy: bool,
 }
 
 impl From<IpApiResponse> for GeolocationResponse {
@@ -99,6 +104,7 @@ impl From<IpApiResponse> for GeolocationResponse {
             isp: resp.isp,
             organization: resp.org,
             asn: resp.as_info,
+            is_proxy: resp.proxy,
         }
     }
 }

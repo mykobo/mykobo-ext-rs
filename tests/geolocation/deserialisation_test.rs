@@ -172,6 +172,7 @@ fn test_ip_api_response_converts_to_geolocation_response() {
     let ip_api_response = IpApiResponse {
         query: Some("162.120.215.66".to_string()),
         status: Some("success".to_string()),
+        message: None,
         country: Some("Italy".to_string()),
         country_code: Some("IT".to_string()),
         region: Some("72".to_string()),
@@ -184,6 +185,7 @@ fn test_ip_api_response_converts_to_geolocation_response() {
         isp: Some("Google LLC".to_string()),
         org: Some("Google One Services".to_string()),
         as_info: Some("AS15169 Google LLC".to_string()),
+        proxy: false,
     };
 
     let geo_response: GeolocationResponse = ip_api_response.into();

@@ -12,10 +12,7 @@ pub struct GeoLocatorConfig {
 }
 
 pub trait Geolocator {
-    fn geolocate(
-        &self,
-        ip: &str,
-    ) -> impl Future<Output = Result<GeolocationResponse, Error>>;
+    fn geolocate(&self, ip: &str) -> impl Future<Output = Result<GeolocationResponse, Error>>;
 }
 
 /// Client for freeipapi.com
@@ -75,8 +72,10 @@ impl IpApiClient {
         let url = format!("{}{}{ip}", self.config.host, self.config.path);
         info!("Geolocating IP with ip-api: {url}");
         let client = reqwest::Client::new();
+        let fields = "status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,query";
         match client
             .request(Method::GET, url)
+            .query(&[("fields", fields)])
             .header("Accept", "Application/Json")
             .send()
             .await
