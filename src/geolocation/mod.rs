@@ -105,3 +105,34 @@ impl Geolocator for IpApiClient {
 
 /// Backwards-compatible alias for FreeIpApiClient
 pub type GeoLocatorClient = FreeIpApiClient;
+
+/// Composite geolocator that tries multiple providers with fallback
+pub struct CompositeGeolocator {
+    primary: IpApiClient,
+    fallback: FreeIpApiClient,
+}
+
+impl CompositeGeolocator {
+    pub fn new(primary: IpApiClient, fallback: FreeIpApiClient) -> Self {
+        CompositeGeolocator { primary, fallback }
+    }
+
+    pub async fn geolocate(&self, ip: &str) -> Result<GeolocationResponse, Error> {
+        match self.primary.geolocate(ip).await {
+            Ok(response) => Ok(response),
+            Err(e) => {
+                info!("Primary geolocator failed: {e}, trying fallback");
+                self.fallback.geolocate(ip).await
+            }
+        }
+    }
+}
+
+impl Geolocator for CompositeGeolocator {
+    fn geolocate(
+        &self,
+        ip: &str,
+    ) -> impl std::future::Future<Output = Result<GeolocationResponse, Error>> {
+        self.geolocate(ip)
+    }
+}
