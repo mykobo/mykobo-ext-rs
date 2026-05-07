@@ -72,6 +72,8 @@ pub fn anchor_to_chain(anchor: &str) -> u8 {
     match anchor.to_uppercase().as_str() {
         "PLATFORM" | "STELLAR" | "MYKOBO" => 13,
         "SOLANA" => 24,
+        "ETHEREUM" => 1,
+        "BASE" => 119,
         _ => 0, // Default or unknown blockchain
     }
 }
@@ -87,12 +89,16 @@ mod tests {
         assert_eq!(anchor_to_chain("mykobo"), 13);
         assert_eq!(anchor_to_chain("solana"), 24);
         assert_eq!(anchor_to_chain("SOLANA"), 24);
+        assert_eq!(anchor_to_chain("ethereum"), 1);
+        assert_eq!(anchor_to_chain("ETHEREUM"), 1);
+        assert_eq!(anchor_to_chain("base"), 119);
+        assert_eq!(anchor_to_chain("BASE"), 119);
     }
 
     #[test]
     fn test_anchor_to_chain_unknown_anchor() {
         assert_eq!(anchor_to_chain("bitcoin"), 0);
-        assert_eq!(anchor_to_chain("ethereum"), 0);
+        assert_eq!(anchor_to_chain("dogecoin"), 0);
         assert_eq!(anchor_to_chain(""), 0);
     }
 }
